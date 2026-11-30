@@ -25,12 +25,18 @@ export class AlertsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async findAll(query: AlertsQueryDto) {
-    const { page, limit, search, status, severity, serverId } = query;
+    const { page, limit, search, status, severity, serverId, from, to } = query;
     const where: Prisma.AlertWhereInput = {
       ...(status && { status }),
       ...(severity && { severity }),
       ...(serverId && { serverId }),
       ...(search && { message: { contains: search, mode: 'insensitive' } }),
+      ...((from || to) && {
+        createdAt: {
+          ...(from && { gte: new Date(from) }),
+          ...(to && { lte: new Date(to) }),
+        },
+      }),
     };
     const [data, total] = await this.prisma.$transaction([
       this.prisma.alert.findMany({
@@ -57,7 +63,15 @@ export class AlertsService {
 
   async update(id: number, dto: UpdateAlertDto) {
     await this.findOne(id);
-    return this.prisma.alert.update({ where: { id }, data: dto as Prisma.AlertUncheckedUpdateInput, include: ALERT_INCLUDE });
+    return this.prisma.alert.update({
+      where: { id },
+      data: {
+        ...dto,
+        acknowledgedAt: dto.acknowledgedAt ? new Date(dto.acknowledgedAt) : undefined,
+        resolvedAt: dto.resolvedAt ? new Date(dto.resolvedAt) : undefined,
+      },
+      include: ALERT_INCLUDE,
+    });
   }
 
   async remove(id: number) {

@@ -16,8 +16,9 @@ import { UpdateAlertDto } from './dto/update-alert.dto';
 export class AlertsController {
   constructor(private readonly service: AlertsService) {}
 
-  @ApiOperation({ summary: 'Historique des alertes (pagination, recherche, filtres statut / gravité / serveur)' })
-  @ApiResponse({ status: 200, description: 'Liste paginée des alertes, les plus récentes en premier.' })
+  @ApiOperation({ summary: 'Historique des alertes (pagination, recherche, filtres statut / gravité / serveur / période)' })
+  @ApiResponse({ status: 200, description: 'Liste paginée des alertes, les plus récentes en premier : { data, meta }.' })
+  @ApiResponse({ status: 400, description: 'Paramètres invalides.' })
   @Roles(Role.ADMIN, Role.DEVOPS, Role.VIEWER)
   @Get()
   findAll(@Query() query: AlertsQueryDto) { return this.service.findAll(query); }

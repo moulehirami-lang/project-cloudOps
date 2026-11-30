@@ -11,13 +11,13 @@ import type { Environment, Paginated, Project, Server } from './types';
  */
 export function useLookups(which: { projects?: boolean; environments?: boolean; servers?: boolean }) {
   const projects = useFetch<Paginated<Project>>(which.projects || which.environments ? '/projects?limit=100' : null);
-  const environments = useFetch<Environment[]>(which.environments ? '/environments' : null);
-  const servers = useFetch<Server[]>(which.servers ? '/servers' : null);
+  const environments = useFetch<Paginated<Environment>>(which.environments ? '/environments?limit=100' : null);
+  const servers = useFetch<Paginated<Server>>(which.servers ? '/servers?limit=100' : null);
 
   return useMemo(() => {
     const projectList = projects.data?.data ?? [];
-    const envList = environments.data ?? [];
-    const serverList = servers.data ?? [];
+    const envList = environments.data?.data ?? [];
+    const serverList = servers.data?.data ?? [];
     const projectName = (id: number | null) => projectList.find((p) => p.id === id)?.name ?? (id ? `#${id}` : '—');
     const envName = (id: number | null) => {
       const env = envList.find((e) => e.id === id);

@@ -30,8 +30,8 @@ function Dashboard() {
   const usage = useFetch<{ points: UsagePoint[] }>(`/dashboard/usage?${q}`, REFRESH_MS);
   // Listes pour alimenter les filtres
   const projects = useFetch<Paginated<Project>>('/projects?limit=100');
-  const servers = useFetch<Server[]>('/servers');
-  const providers = [...new Set((servers.data ?? []).map((s) => s.provider))].sort();
+  const servers = useFetch<Paginated<Server>>('/servers?limit=100');
+  const providers = [...new Set((servers.data?.data ?? []).map((s) => s.provider))].sort();
 
   const s = summary.data;
   const c = s?.counters;

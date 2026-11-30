@@ -20,8 +20,9 @@ export class MetricsController {
     private readonly simulator: MetricsSimulatorService,
   ) {}
 
-  @ApiOperation({ summary: 'Lister les mesures (filtres serveur et période, les plus récentes en premier)' })
-  @ApiResponse({ status: 200, description: 'Liste des mesures.' })
+  @ApiOperation({ summary: 'Lister les mesures (pagination, filtres serveur et période, les plus récentes en premier)' })
+  @ApiResponse({ status: 200, description: 'Liste paginée des mesures : { data, meta }.' })
+  @ApiResponse({ status: 400, description: 'Paramètres invalides.' })
   @Roles(Role.ADMIN, Role.DEVOPS, Role.VIEWER)
   @Get()
   findAll(@Query() query: MetricsQueryDto) { return this.service.findAll(query); }

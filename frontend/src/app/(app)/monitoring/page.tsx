@@ -10,7 +10,7 @@ import { api } from '@/lib/api';
 import { can, useAuth } from '@/lib/auth';
 import { formatDate } from '@/lib/labels';
 import { useFetch } from '@/lib/useFetch';
-import type { Alert, Metric, Period, Server, ServerAvailability, UsagePoint } from '@/lib/types';
+import type { Alert, Metric, Paginated, Period, Server, ServerAvailability, UsagePoint } from '@/lib/types';
 
 const REFRESH_MS = 15_000;
 
@@ -23,17 +23,19 @@ function Monitoring() {
   const [notice, setNotice] = useState<{ tone: 'ok' | 'alert'; text: string } | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const servers = useFetch<Server[]>('/servers');
-  const selectedId = Number(params.get('server')) || servers.data?.[0]?.id || null;
-  const server = servers.data?.find((s) => s.id === selectedId) ?? null;
+  const servers = useFetch<Paginated<Server>>('/servers?limit=100');
+  const serverList = servers.data?.data ?? [];
+  const selectedId = Number(params.get('server')) || serverList[0]?.id || null;
+  const server = serverList.find((s) => s.id === selectedId) ?? null;
 
   // Données calculées côté backend, actualisées périodiquement
   const q = selectedId ? `serverId=${selectedId}&period=${period}` : null;
   const history = useFetch<{ points: UsagePoint[] }>(q && `/metrics/history?${q}`, REFRESH_MS);
   const availability = useFetch<ServerAvailability[]>(q && `/metrics/availability?${q}`, REFRESH_MS);
-  const latest = useFetch<Metric[]>(q && `/metrics?${q}&limit=10`, REFRESH_MS);
+  const latest = useFetch<Paginated<Metric>>(q && `/metrics?${q}&limit=10`, REFRESH_MS);
+  const latestMetrics = latest.data?.data ?? [];
   const stats = availability.data?.[0];
-  const last = latest.data?.[0];
+  const last = latestMetrics[0];
 
   const reloadAll = () => [history, availability, latest].forEach((r) => r.reload(true));
 
@@ -60,7 +62,7 @@ function Monitoring() {
 
   if (servers.loading && !servers.data) return <Spinner />;
   if (servers.error) return <ErrorBox message={servers.error} onRetry={() => servers.reload()} />;
-  if (!servers.data?.length) return <Empty text="Aucun serveur à superviser. Ajoutez d'abord un serveur." />;
+  if (!serverList.length) return <Empty text="Aucun serveur à superviser. Ajoutez d'abord un serveur." />;
 
   const error = history.error || availability.error || latest.error;
 
@@ -85,7 +87,7 @@ function Monitoring() {
           onChange={(e) => router.replace(`/monitoring?server=${e.target.value}`)}
           aria-label="Serveur"
         >
-          {servers.data.map((s) => (
+          {serverList.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name} ({s.ipAddress})
             </option>
@@ -164,7 +166,7 @@ function Monitoring() {
       {/* Tableau des dernières mesures (vue accessible des données) */}
       <div className="card mt-6 overflow-hidden">
         <div className="card-header"><h2 className="text-sm font-semibold text-slate-900">Dernières mesures</h2><span className="text-xs text-slate-500">10 plus récentes</span></div>
-        {!latest.data?.length ? (
+        {!latestMetrics.length ? (
           <Empty text="Aucune mesure" />
         ) : (
           <div className="overflow-x-auto">
@@ -178,7 +180,7 @@ function Monitoring() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 tabular-nums">
-                {latest.data.map((m) => (
+                {latestMetrics.map((m) => (
                   <tr key={m.id}>
                     <td className="td whitespace-nowrap py-2.5 text-slate-600">{formatDate(m.recordedAt)}</td>
                     <td className="td py-2.5">{m.isUp ? `${m.cpuUsage} %` : '—'}</td>
