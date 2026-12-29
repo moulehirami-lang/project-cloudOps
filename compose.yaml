@@ -58,11 +58,12 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        BACKEND_URL: http://backend:4000
     restart: unless-stopped
     depends_on:
       - backend
     environment:
-      BACKEND_URL: http://backend:4000
       PORT: 3000
     ports:
       - "3000:3000"

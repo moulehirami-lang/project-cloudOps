@@ -12,6 +12,11 @@ RUN npm ci
 # Code source
 COPY . .
 
+# BACKEND_URL est lue par next.config.ts au moment du build (rewrites)
+# Elle doit donc être injectée comme ARG, pas comme ENV runtime
+ARG BACKEND_URL=http://localhost:4000
+ENV BACKEND_URL=${BACKEND_URL}
+
 # Build Next.js (output: standalone configuré dans next.config.ts)
 RUN npm run build
 
