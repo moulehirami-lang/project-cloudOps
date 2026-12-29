@@ -27,9 +27,10 @@ WORKDIR /app
 
 ENV NODE_ENV=production
 
-# Uniquement les dépendances de production
+# Dépendances, avec ts-node pour le seed
 COPY package*.json ./
-RUN npm ci --omit=dev
+COPY --from=builder /app/node_modules ./node_modules
+COPY tsconfig.json ./
 
 # Récupérer le build et le client Prisma depuis le builder
 COPY --from=builder /app/dist ./dist
